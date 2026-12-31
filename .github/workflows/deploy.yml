@@ -40,7 +40,7 @@ jobs:
       - name: Build static Next.js app
         run: npm run build
 
-      - name: Disable Jekyll for _next assets
+      - name: Create nojekyll file
         run: touch ./out/.nojekyll
 
       - name: Upload Pages artifact
