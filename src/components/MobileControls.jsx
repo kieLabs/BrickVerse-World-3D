@@ -4,9 +4,7 @@ import { useRef, useState } from 'react';
 import { ArrowUp, Minus, Plus, Zap } from 'lucide-react';
 
 /**
- * Responsive Touch Virtual Joystick & Tactile Action Buttons
- * Multi-touch safe (tracks independent touch identifier for the joystick while
- * right-side screen drags orbit the 3D camera seamlessly).
+ * Large, Easy-to-Tap Responsive Touch Virtual Joystick & Action Buttons
  */
 export default function MobileControls({
   visible,
@@ -24,7 +22,7 @@ export default function MobileControls({
 
   if (!visible) return null;
 
-  const MAX_RADIUS = 42;
+  const MAX_RADIUS = 52;
 
   const updateStickFromPoint = (clientX, clientY) => {
     if (!baseRef.current) return;
@@ -42,7 +40,6 @@ export default function MobileControls({
     }
 
     setKnob({ x: dx, y: dy });
-    // Normalize: +x = right, +y = forward (upward on screen = negative dy)
     onJoystickMove(dx / MAX_RADIUS, -dy / MAX_RADIUS);
   };
 
@@ -88,30 +85,30 @@ export default function MobileControls({
   };
 
   return (
-    <div className="pointer-events-none fixed inset-x-0 bottom-14 sm:bottom-16 z-30 flex items-end justify-between px-4 sm:px-7">
-      {/* LEFT: Floating Virtual Joystick */}
+    <div className="pointer-events-none fixed inset-x-0 bottom-20 sm:bottom-24 z-30 flex items-end justify-between px-4 sm:px-8">
+      {/* LEFT: Large Smooth Virtual Joystick */}
       <div
         ref={baseRef}
         onTouchStart={handleStickStart}
         onTouchMove={handleStickMove}
         onTouchEnd={handleStickEnd}
         onTouchCancel={handleStickEnd}
-        className="pointer-events-auto relative flex h-28 w-28 items-center justify-center rounded-full border-2 border-white/25 bg-slate-900/45 backdrop-blur-sm touch-none"
+        className="pointer-events-auto relative flex h-36 w-36 sm:h-40 sm:w-40 items-center justify-center rounded-full border-2 border-white/35 bg-slate-900/55 shadow-xl backdrop-blur-sm touch-none"
         aria-label="Movement Joystick"
       >
-        <div className="h-10 w-10 rounded-full border border-white/15 bg-white/5" />
+        <div className="h-14 w-14 rounded-full border border-white/20 bg-white/10" />
         <div
-          className="absolute h-12 w-12 rounded-full border-2 border-sky-200 bg-sky-400/80 shadow-lg"
+          className="absolute h-16 w-16 rounded-full border-[3px] border-sky-100 bg-sky-400/90 shadow-lg"
           style={{
             transform: `translate(${knob.x}px, ${knob.y}px)`,
           }}
         />
       </div>
 
-      {/* RIGHT: Tactile Action Cluster (Build/Delete + Sprint + Big Jump) */}
-      <div className="pointer-events-auto flex flex-col items-end gap-2.5 touch-none">
+      {/* RIGHT: Large Tactile Action Buttons */}
+      <div className="pointer-events-auto flex flex-col items-end gap-3 touch-none">
         {isSandboxBuild && (
-          <div className="flex items-center gap-2">
+          <div className="flex items-center gap-3">
             <button
               type="button"
               onTouchStart={(e) => {
@@ -119,10 +116,11 @@ export default function MobileControls({
                 onSandboxDelete();
               }}
               onClick={onSandboxDelete}
-              className="btn-3d flex h-12 w-12 items-center justify-center rounded-2xl border-2 border-rose-300/60 bg-rose-600/85 text-white shadow-game-sm"
+              className="btn-3d flex h-16 w-16 flex-col items-center justify-center rounded-2xl border-2 border-rose-200/80 bg-rose-600/90 text-white shadow-game"
               aria-label="Delete Block"
             >
-              <Minus className="h-6 w-6" />
+              <Minus className="h-7 w-7 stroke-[3]" />
+              <span className="text-[10px] font-extrabold leading-none">DEL</span>
             </button>
             <button
               type="button"
@@ -131,27 +129,31 @@ export default function MobileControls({
                 onSandboxPlace();
               }}
               onClick={onSandboxPlace}
-              className="btn-3d flex h-12 w-12 items-center justify-center rounded-2xl border-2 border-emerald-300/60 bg-emerald-500/90 text-slate-950 shadow-game-sm"
+              className="btn-3d flex h-16 w-16 flex-col items-center justify-center rounded-2xl border-2 border-emerald-200/90 bg-emerald-500/95 text-slate-950 shadow-game"
               aria-label="Place Block"
             >
-              <Plus className="h-6 w-6 stroke-[3]" />
+              <Plus className="h-7 w-7 stroke-[3]" />
+              <span className="text-[10px] font-extrabold leading-none">ADD</span>
             </button>
           </div>
         )}
 
-        <div className="flex items-end gap-2.5">
+        <div className="flex items-end gap-3">
           <button
             type="button"
             onTouchStart={toggleSprint}
             onClick={toggleSprint}
-            className={`btn-3d flex h-12 w-12 items-center justify-center rounded-2xl border-2 shadow-game-sm ${
+            className={`btn-3d flex h-16 w-16 sm:h-20 sm:w-20 flex-col items-center justify-center gap-0.5 rounded-2xl border-2 shadow-game ${
               sprintOn
-                ? 'border-yellow-200 bg-yellow-400 text-slate-950'
-                : 'border-white/25 bg-slate-900/65 text-yellow-300'
+                ? 'border-yellow-100 bg-yellow-400 text-slate-950'
+                : 'border-white/35 bg-slate-900/75 text-yellow-300'
             }`}
             aria-label="Toggle Sprint"
           >
-            <Zap className="h-5 w-5 fill-current" />
+            <Zap className="h-7 w-7 fill-current" />
+            <span className="text-[10px] font-extrabold uppercase leading-none">
+              {sprintOn ? 'FAST' : 'RUN'}
+            </span>
           </button>
 
           <button
@@ -170,10 +172,13 @@ export default function MobileControls({
             }}
             onMouseDown={() => onJumpChange(true)}
             onMouseUp={() => onJumpChange(false)}
-            className="btn-3d flex h-16 w-16 items-center justify-center rounded-full border-2 border-sky-200 bg-sky-500/90 text-white shadow-game"
+            className="btn-3d flex h-24 w-24 sm:h-28 sm:w-28 flex-col items-center justify-center rounded-full border-[3px] border-sky-100 bg-sky-500/95 text-white shadow-game"
             aria-label="Jump"
           >
-            <ArrowUp className="h-8 w-8 stroke-[3]" />
+            <ArrowUp className="h-10 w-10 sm:h-12 sm:w-12 stroke-[3.2]" />
+            <span className="text-xs font-extrabold uppercase tracking-wide leading-none">
+              JUMP
+            </span>
           </button>
         </div>
       </div>
