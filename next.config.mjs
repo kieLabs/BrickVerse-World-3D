@@ -1,12 +1,7 @@
-/** @type {import('next').NextConfig} */
-const nextConfig = {
+export default {
   output: 'export',
   basePath: '/BrickVerse-World-3D',
-  images: {
-    unoptimized: true,
-  },
+  images: { unoptimized: true },
   trailingSlash: true,
   reactStrictMode: false,
 };
-
-export default nextConfig;
