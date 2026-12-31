@@ -2,7 +2,7 @@ name: Deploy BrickVerse World 3D to GitHub Pages
 
 on:
   push:
-    branches: ['main']
+    branches: ['main', 'master']
   workflow_dispatch:
 
 permissions:
@@ -26,10 +26,8 @@ jobs:
         with:
           node-version: '20'
 
-      - name: Setup GitHub Pages for Next.js
+      - name: Setup GitHub Pages
         uses: actions/configure-pages@v5
-        with:
-          static_site_generator: next
 
       - name: Install dependencies
         run: |
@@ -41,6 +39,9 @@ jobs:
 
       - name: Build static Next.js app
         run: npm run build
+
+      - name: Disable Jekyll for _next assets
+        run: touch ./out/.nojekyll
 
       - name: Upload Pages artifact
         uses: actions/upload-pages-artifact@v3
