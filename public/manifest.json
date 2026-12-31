@@ -1,0 +1,10 @@
+{
+  "name": "BrickVerse World 3D — Gamerkie Present",
+  "short_name": "BrickVerse 3D",
+  "description": "Free 3D Obby, Sandbox Builder, Floor Is Lava & Coin Tycoon browser game by Gamerkie Present.",
+  "start_url": "./",
+  "display": "standalone",
+  "orientation": "any",
+  "background_color": "#0f172a",
+  "theme_color": "#0f172a"
+}
