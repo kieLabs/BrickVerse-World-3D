@@ -7,12 +7,12 @@ import {
   Compass,
   Eye,
   Flame,
+  Gamepad2,
   Gift,
   Hammer,
   Hand,
   HelpCircle,
   Home,
-  LayoutGrid,
   Maximize2,
   Menu,
   Minimize2,
@@ -33,14 +33,6 @@ import {
 import { AVATAR_EMOTES, SANDBOX_BLOCKS } from '@/data/shopItems';
 import LeaderboardPanel from './LeaderboardPanel';
 
-const MODES = [
-  { id: 'hub', label: 'Hub', icon: Compass, color: 'text-sky-300' },
-  { id: 'obby', label: 'Obby', icon: Trophy, color: 'text-yellow-300' },
-  { id: 'sandbox', label: 'Sandbox', icon: Blocks, color: 'text-purple-300' },
-  { id: 'lava', label: 'Lava', icon: Flame, color: 'text-orange-400' },
-  { id: 'tycoon', label: 'Tycoon', icon: Coins, color: 'text-emerald-300' },
-];
-
 const EMOTE_ICONS = {
   Hand,
   Music,
@@ -56,7 +48,7 @@ function formatTime(sec) {
 }
 
 /**
- * Large-Button Responsive Game HUD Overlay
+ * Large-Button Responsive Game HUD Overlay for All 15 BrickVerse Worlds
  */
 export default function HUD({
   hudState,
@@ -68,6 +60,7 @@ export default function HUD({
   toast,
   isMobileLayout,
   onSwitchMode,
+  onOpenGames,
   onTogglePause,
   onOpenShop,
   onOpenInfo,
@@ -84,7 +77,6 @@ export default function HUD({
   onSandboxTemplate,
 }) {
   const [emoteMenuOpen, setEmoteMenuOpen] = useState(false);
-  const [modeMenuOpen, setModeMenuOpen] = useState(false);
 
   const mode = hudState?.mode || 'hub';
   const obbyPct = Math.min(
@@ -111,7 +103,7 @@ export default function HUD({
 
       {/* TOP BAR */}
       <div className="flex items-start justify-between gap-2">
-        {/* TOP-LEFT: Large Menu, Home & Mode Switcher */}
+        {/* TOP-LEFT: Big Menu, Big "14 Games" Launcher & Home */}
         <div className="pointer-events-auto flex flex-col gap-2">
           <div className="flex items-center gap-2">
             <button
@@ -122,6 +114,16 @@ export default function HUD({
               aria-label="Open Pause Menu"
             >
               <Menu className="h-6 w-6" />
+            </button>
+
+            <button
+              type="button"
+              onClick={onOpenGames}
+              className="btn-3d flex h-12 items-center gap-2 rounded-2xl border border-sky-300/60 bg-gradient-to-r from-sky-500 to-indigo-500 px-4 text-sm font-extrabold text-white shadow-game-sm hover:brightness-110"
+              title="Switch Between All 14 3D Games"
+            >
+              <Gamepad2 className="h-5 w-5" />
+              <span>14 Games</span>
             </button>
 
             {mode !== 'hub' && (
@@ -135,66 +137,6 @@ export default function HUD({
                 <span className="hidden md:inline">Hub</span>
               </button>
             )}
-
-            {/* Desktop Inline Mode Pills */}
-            <div className="hidden lg:flex items-center gap-1.5 hud-glass rounded-2xl p-1.5">
-              {MODES.map((m) => {
-                const Icon = m.icon;
-                const active = mode === m.id;
-                return (
-                  <button
-                    key={m.id}
-                    type="button"
-                    onClick={() => onSwitchMode(m.id)}
-                    className={`flex items-center gap-2 rounded-xl px-3.5 py-2 text-sm font-extrabold transition ${
-                      active
-                        ? 'bg-sky-500 text-slate-950 shadow-sm'
-                        : 'text-slate-200 hover:bg-white/10'
-                    }`}
-                  >
-                    <Icon className={`h-4 w-4 ${active ? 'text-slate-950' : m.color}`} />
-                    <span>{m.label}</span>
-                  </button>
-                );
-              })}
-            </div>
-
-            {/* Large Mode Switcher Button for Mobile/Tablet */}
-            <div className="relative lg:hidden">
-              <button
-                type="button"
-                onClick={() => setModeMenuOpen((v) => !v)}
-                className="hud-glass btn-3d flex h-12 items-center gap-2 rounded-2xl px-3.5 text-sm font-extrabold text-white shadow-game-sm"
-              >
-                <LayoutGrid className="h-5 w-5 text-sky-400" />
-                <span className="capitalize">{mode}</span>
-              </button>
-
-              {modeMenuOpen && (
-                <div className="hud-glass animate-pop-in absolute left-0 top-14 z-40 w-52 rounded-2xl p-2 shadow-2xl space-y-1">
-                  {MODES.map((m) => {
-                    const Icon = m.icon;
-                    const active = mode === m.id;
-                    return (
-                      <button
-                        key={m.id}
-                        type="button"
-                        onClick={() => {
-                          setModeMenuOpen(false);
-                          onSwitchMode(m.id);
-                        }}
-                        className={`flex w-full items-center gap-2.5 rounded-xl px-3.5 py-3 text-left text-sm font-extrabold transition ${
-                          active ? 'bg-sky-500 text-slate-950' : 'text-slate-100 hover:bg-white/10'
-                        }`}
-                      >
-                        <Icon className={`h-5 w-5 ${active ? 'text-slate-950' : m.color}`} />
-                        <span>{m.label} World</span>
-                      </button>
-                    );
-                  })}
-                </div>
-              )}
-            </div>
           </div>
 
           {/* Sandbox Secondary Quick Actions Row */}
@@ -257,7 +199,7 @@ export default function HUD({
           )}
         </div>
 
-        {/* TOP-CENTER: Dynamic Mode Progress & Live Telemetry Pill */}
+        {/* TOP-CENTER: Dynamic Telemetry Pill for Core + All 10 New Arcade Games */}
         <div className="flex flex-col items-center gap-1.5">
           {mode === 'obby' && (
             <div className="hud-glass flex flex-col items-center rounded-2xl px-4 py-2 sm:px-5 sm:py-2.5 min-w-[175px] sm:min-w-[250px]">
@@ -327,7 +269,30 @@ export default function HUD({
           {mode === 'hub' && (
             <div className="hud-glass hidden md:flex items-center gap-2 rounded-2xl px-4 py-2 text-xs sm:text-sm font-extrabold text-sky-100">
               <Compass className="h-4 w-4 text-sky-400" />
-              <span>Walk into any glowing 3D Portal or choose a World above</span>
+              <span>Walk into a Portal or tap &quot;14 Games&quot; to switch worlds!</span>
+            </div>
+          )}
+
+          {/* Unified Dynamic Live Banner for All 10 New Expansion Arcade Games */}
+          {hudState?.miniGame && (
+            <div
+              className="hud-glass flex flex-col items-center rounded-2xl border-2 px-4 py-2 sm:px-5 sm:py-2.5 text-center shadow-xl"
+              style={{ borderColor: hudState.miniGame.accent || '#38bdf8' }}
+            >
+              <span
+                className="text-[10px] sm:text-[11px] font-extrabold uppercase tracking-wider"
+                style={{ color: hudState.miniGame.accent || '#38bdf8' }}
+              >
+                {hudState.miniGame.badge}
+              </span>
+              <span className="text-sm sm:text-base font-extrabold text-white">
+                {hudState.miniGame.primary}
+              </span>
+              {hudState.miniGame.secondary && (
+                <span className="text-[11px] font-bold text-slate-300">
+                  {hudState.miniGame.secondary}
+                </span>
+              )}
             </div>
           )}
 
@@ -397,7 +362,6 @@ export default function HUD({
 
       {/* BOTTOM BAR: Large Sandbox Palette + Large Action Dock */}
       <div className="flex flex-col items-center gap-2.5">
-        {/* Sandbox Block Palette Hotbar (Build Mode Only) */}
         {isSandboxBuild && (
           <div className="pointer-events-auto hud-glass max-w-full overflow-x-auto rounded-2xl p-2 shadow-xl">
             <div className="flex items-center gap-2">
@@ -427,7 +391,6 @@ export default function HUD({
           </div>
         )}
 
-        {/* Bottom Large Floating Utility Dock */}
         <div className="pointer-events-auto flex items-center gap-2 sm:gap-2.5">
           <button
             type="button"
@@ -439,7 +402,6 @@ export default function HUD({
             <span className="hidden sm:inline">Wardrobe</span>
           </button>
 
-          {/* Emote Wheel Popup */}
           <div className="relative">
             <button
               type="button"
