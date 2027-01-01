@@ -6,7 +6,10 @@ import {
   BookOpen,
   Coins,
   Compass,
+  Flag,
   Flame,
+  Gamepad2,
+  Palette,
   Play,
   RotateCcw,
   ShieldCheck,
@@ -22,6 +25,7 @@ import MobileControls from '@/components/MobileControls';
 import AvatarShopModal from '@/components/AvatarShopModal';
 import PauseMenu from '@/components/PauseMenu';
 import InfoPagesModal from '@/components/InfoPagesModal';
+import GamesModal from '@/components/GamesModal';
 
 const STORAGE_KEY = 'brickverse_world_3d_save_v1';
 
@@ -72,6 +76,7 @@ export default function BrickVersePage() {
   const [started, setStarted] = useState(false);
   const [paused, setPaused] = useState(false);
   const [shopOpen, setShopOpen] = useState(false);
+  const [gamesOpen, setGamesOpen] = useState(false);
   const [infoOpen, setInfoOpen] = useState(false);
   const [infoInitialTab, setInfoInitialTab] = useState('guide');
   const [victoryInfo, setVictoryInfo] = useState(null);
@@ -83,6 +88,7 @@ export default function BrickVersePage() {
 
   const [hudState, setHudState] = useState({
     mode: 'hub',
+    modeLabel: 'Spawn Hub',
     firstPerson: false,
     obbyStage: 1,
     obbyTotalStages: OBBY_TOTAL_STAGES,
@@ -91,6 +97,7 @@ export default function BrickVersePage() {
     sandbox: { buildMode: true, selectedBlock: 'grass', blockCount: 0 },
     lava: null,
     tycoon: null,
+    miniGame: null,
   });
 
   useEffect(() => {
@@ -143,9 +150,9 @@ export default function BrickVersePage() {
   }, []);
 
   useEffect(() => {
-    const shouldPause = paused || shopOpen || infoOpen || Boolean(victoryInfo);
+    const shouldPause = paused || shopOpen || gamesOpen || infoOpen || Boolean(victoryInfo);
     engineRef.current?.setPaused?.(shouldPause);
-  }, [paused, shopOpen, infoOpen, victoryInfo]);
+  }, [paused, shopOpen, gamesOpen, infoOpen, victoryInfo]);
 
   const canClaimDaily = useMemo(() => {
     if (!hydrated) return false;
@@ -213,6 +220,7 @@ export default function BrickVersePage() {
       },
       onPauseToggle: () => {
         setShopOpen(false);
+        setGamesOpen(false);
         setInfoOpen(false);
         setPaused((prev) => !prev);
       },
@@ -224,6 +232,7 @@ export default function BrickVersePage() {
   const handleLaunchGame = (initialMode = 'hub') => {
     setStarted(true);
     setPaused(false);
+    setGamesOpen(false);
     engineRef.current?.startGame?.();
     if (initialMode !== 'hub') {
       engineRef.current?.switchMode?.(initialMode);
@@ -331,82 +340,128 @@ export default function BrickVersePage() {
         </div>
       )}
 
+      {/* TITLE SPLASH OVERLAY */}
       {hydrated && !started && (
-        <div className="fixed inset-0 z-40 flex items-center justify-center bg-slate-950/60 p-4 backdrop-blur-[3px]">
-          <div className="hud-glass animate-pop-in flex w-full max-w-xl flex-col items-center rounded-3xl p-5 sm:p-7 text-center shadow-2xl">
-            <span className="inline-flex items-center gap-1.5 rounded-full border border-yellow-400/40 bg-yellow-400/15 px-3 py-1 text-[11px] font-extrabold uppercase tracking-wider text-yellow-300">
+        <div className="fixed inset-0 z-40 flex items-center justify-center bg-slate-950/60 p-3 backdrop-blur-[3px]">
+          <div className="hud-glass animate-pop-in flex max-h-[94vh] w-full max-w-2xl flex-col items-center overflow-y-auto modal-scroll rounded-3xl p-5 sm:p-7 text-center shadow-2xl">
+            <span className="inline-flex items-center gap-1.5 rounded-full border border-yellow-400/40 bg-yellow-400/15 px-3.5 py-1 text-xs font-extrabold uppercase tracking-wider text-yellow-300">
               <Sparkles className="h-3.5 w-3.5" />
-              {SITE_BRAND.publisher}
+              {SITE_BRAND.publisher} • 14 Playable 3D Games
             </span>
 
             <h1 className="mt-3 font-display text-3xl sm:text-5xl font-bold tracking-tight text-white drop-shadow">
               BrickVerse <span className="text-sky-400">World 3D</span>
             </h1>
 
-            <p className="mt-2 max-w-md text-xs sm:text-sm font-semibold text-slate-200">
-              Jump across 25 Mega Obby stages, build your own 3D worlds in Sandbox Studio,
-              survive rising lava, and upgrade your Coin Tycoon island.
+            <p className="mt-2 max-w-lg text-xs sm:text-sm font-semibold text-slate-200">
+              Explore the 3D Hub, conquer 25 Obby Stages, build in Sandbox Studio, or jump into
+              10 brand-new 3D Arcade Worlds including Color Drop, Glass Bridge, Sky Dropper &amp; Bot Race!
             </p>
 
-            <button
-              type="button"
-              onClick={() => handleLaunchGame('hub')}
-              className="btn-3d mt-5 flex w-full max-w-xs items-center justify-center gap-2.5 rounded-2xl bg-gradient-to-r from-emerald-400 via-sky-400 to-blue-500 py-3.5 text-base font-extrabold text-slate-950 shadow-game hover:brightness-110"
-            >
-              <Play className="h-5 w-5 fill-current" />
-              <span>PLAY NOW — ENTER HUB</span>
-            </button>
+            {/* Primary Big Buttons */}
+            <div className="mt-5 flex w-full max-w-md flex-col sm:flex-row gap-2.5">
+              <button
+                type="button"
+                onClick={() => handleLaunchGame('hub')}
+                className="btn-3d flex flex-1 items-center justify-center gap-2 rounded-2xl bg-gradient-to-r from-emerald-400 via-sky-400 to-blue-500 py-4 text-base font-extrabold text-slate-950 shadow-game hover:brightness-110"
+              >
+                <Play className="h-5 w-5 fill-current" />
+                <span>ENTER HUB</span>
+              </button>
 
-            <div className="mt-4 grid w-full grid-cols-2 sm:grid-cols-4 gap-2">
+              <button
+                type="button"
+                onClick={() => setGamesOpen(true)}
+                className="btn-3d flex flex-1 items-center justify-center gap-2 rounded-2xl border border-purple-300/50 bg-gradient-to-r from-purple-500 to-pink-500 py-4 text-base font-extrabold text-white shadow-game hover:brightness-110"
+              >
+                <Gamepad2 className="h-5 w-5" />
+                <span>ALL 14 GAMES</span>
+              </button>
+            </div>
+
+            {/* Featured Quick-Launch Cards */}
+            <div className="mt-4 grid w-full grid-cols-2 sm:grid-cols-3 gap-2.5">
               <button
                 type="button"
                 onClick={() => handleLaunchGame('obby')}
-                className="btn-3d flex flex-col items-center gap-1 rounded-2xl border border-sky-400/30 bg-slate-900/70 p-2.5 hover:bg-slate-800/90"
+                className="btn-3d flex items-center gap-2.5 rounded-2xl border border-sky-400/30 bg-slate-900/75 p-3 text-left hover:bg-slate-800/90"
               >
-                <Trophy className="h-5 w-5 text-yellow-400" />
-                <span className="text-xs font-extrabold text-white">Mega Obby</span>
-                <span className="text-[10px] font-bold text-sky-300">25 Stages</span>
+                <Trophy className="h-6 w-6 shrink-0 text-yellow-400" />
+                <div>
+                  <div className="text-xs font-extrabold text-white">Mega Obby</div>
+                  <div className="text-[10px] font-bold text-sky-300">25 Stages</div>
+                </div>
+              </button>
+
+              <button
+                type="button"
+                onClick={() => handleLaunchGame('colorblock')}
+                className="btn-3d flex items-center gap-2.5 rounded-2xl border border-pink-400/35 bg-slate-900/75 p-3 text-left hover:bg-slate-800/90"
+              >
+                <Palette className="h-6 w-6 shrink-0 text-pink-400" />
+                <div>
+                  <div className="text-xs font-extrabold text-white">Color Drop</div>
+                  <div className="text-[10px] font-bold text-pink-300">New • Reflex</div>
+                </div>
+              </button>
+
+              <button
+                type="button"
+                onClick={() => handleLaunchGame('botrace')}
+                className="btn-3d flex items-center gap-2.5 rounded-2xl border border-rose-400/35 bg-slate-900/75 p-3 text-left hover:bg-slate-800/90"
+              >
+                <Flag className="h-6 w-6 shrink-0 text-rose-400" />
+                <div>
+                  <div className="text-xs font-extrabold text-white">Bot Race</div>
+                  <div className="text-[10px] font-bold text-rose-300">New • VS 6 AI</div>
+                </div>
               </button>
 
               <button
                 type="button"
                 onClick={() => handleLaunchGame('sandbox')}
-                className="btn-3d flex flex-col items-center gap-1 rounded-2xl border border-purple-400/30 bg-slate-900/70 p-2.5 hover:bg-slate-800/90"
+                className="btn-3d flex items-center gap-2.5 rounded-2xl border border-purple-400/30 bg-slate-900/75 p-3 text-left hover:bg-slate-800/90"
               >
-                <Blocks className="h-5 w-5 text-purple-400" />
-                <span className="text-xs font-extrabold text-white">Sandbox</span>
-                <span className="text-[10px] font-bold text-purple-300">3D Builder</span>
+                <Blocks className="h-6 w-6 shrink-0 text-purple-400" />
+                <div>
+                  <div className="text-xs font-extrabold text-white">Sandbox</div>
+                  <div className="text-[10px] font-bold text-purple-300">3D Builder</div>
+                </div>
               </button>
 
               <button
                 type="button"
                 onClick={() => handleLaunchGame('lava')}
-                className="btn-3d flex flex-col items-center gap-1 rounded-2xl border border-orange-400/30 bg-slate-900/70 p-2.5 hover:bg-slate-800/90"
+                className="btn-3d flex items-center gap-2.5 rounded-2xl border border-orange-400/30 bg-slate-900/75 p-3 text-left hover:bg-slate-800/90"
               >
-                <Flame className="h-5 w-5 text-orange-400" />
-                <span className="text-xs font-extrabold text-white">Lava Arena</span>
-                <span className="text-[10px] font-bold text-orange-300">Survival</span>
+                <Flame className="h-6 w-6 shrink-0 text-orange-400" />
+                <div>
+                  <div className="text-xs font-extrabold text-white">Lava Arena</div>
+                  <div className="text-[10px] font-bold text-orange-300">Survival</div>
+                </div>
               </button>
 
               <button
                 type="button"
                 onClick={() => handleLaunchGame('tycoon')}
-                className="btn-3d flex flex-col items-center gap-1 rounded-2xl border border-emerald-400/30 bg-slate-900/70 p-2.5 hover:bg-slate-800/90"
+                className="btn-3d flex items-center gap-2.5 rounded-2xl border border-emerald-400/30 bg-slate-900/75 p-3 text-left hover:bg-slate-800/90"
               >
-                <Coins className="h-5 w-5 text-emerald-400" />
-                <span className="text-xs font-extrabold text-white">Coin Tycoon</span>
-                <span className="text-[10px] font-bold text-emerald-300">Upgrade Base</span>
+                <Coins className="h-6 w-6 shrink-0 text-emerald-400" />
+                <div>
+                  <div className="text-xs font-extrabold text-white">Coin Tycoon</div>
+                  <div className="text-[10px] font-bold text-emerald-300">Upgrade Base</div>
+                </div>
               </button>
             </div>
 
-            <div className="mt-4 flex flex-wrap items-center justify-center gap-4 text-[11px] font-bold text-slate-300">
+            <div className="mt-4 flex flex-wrap items-center justify-center gap-4 text-xs font-bold text-slate-300">
               <button
                 type="button"
                 onClick={() => openInfoTab('guide')}
                 className="flex items-center gap-1 hover:text-sky-300"
               >
-                <BookOpen className="h-3.5 w-3.5" />
-                <span>How to Play & Controls</span>
+                <BookOpen className="h-4 w-4" />
+                <span>How to Play</span>
               </button>
               <button
                 type="button"
@@ -420,14 +475,15 @@ export default function BrickVersePage() {
                 onClick={() => openInfoTab('legal')}
                 className="flex items-center gap-1 hover:text-sky-300"
               >
-                <ShieldCheck className="h-3.5 w-3.5" />
-                <span>Privacy, Terms & Contact</span>
+                <ShieldCheck className="h-4 w-4" />
+                <span>Privacy &amp; Contact</span>
               </button>
             </div>
           </div>
         </div>
       )}
 
+      {/* ACTIVE GAME HUD */}
       {hydrated && started && (
         <HUD
           hudState={hudState}
@@ -439,6 +495,7 @@ export default function BrickVersePage() {
           toast={toast}
           isMobileLayout={showMobileControls}
           onSwitchMode={(m) => engineRef.current?.switchMode?.(m)}
+          onOpenGames={() => setGamesOpen(true)}
           onTogglePause={() => setPaused((p) => !p)}
           onOpenShop={() => setShopOpen(true)}
           onOpenInfo={() => openInfoTab('guide')}
@@ -458,7 +515,8 @@ export default function BrickVersePage() {
         />
       )}
 
-      {hydrated && started && !paused && !shopOpen && !infoOpen && !victoryInfo && (
+      {/* BIG MOBILE VIRTUAL JOYSTICK & ACTION BUTTONS */}
+      {hydrated && started && !paused && !shopOpen && !gamesOpen && !infoOpen && !victoryInfo && (
         <MobileControls
           visible={showMobileControls}
           isSandboxBuild={hudState.mode === 'sandbox' && hudState.sandbox?.buildMode !== false}
@@ -470,6 +528,7 @@ export default function BrickVersePage() {
         />
       )}
 
+      {/* STAGE 25 GRAND VICTORY CELEBRATION MODAL */}
       {victoryInfo && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/75 p-4 backdrop-blur-sm">
           <div className="hud-glass animate-pop-in flex w-full max-w-md flex-col items-center rounded-3xl p-6 text-center shadow-2xl">
@@ -505,7 +564,7 @@ export default function BrickVersePage() {
                   setVictoryInfo(null);
                   engineRef.current?.resetObbyRun?.();
                 }}
-                className="btn-3d flex items-center justify-center gap-2 rounded-2xl bg-emerald-500 py-3 text-sm font-extrabold text-slate-950 shadow-game-sm hover:bg-emerald-400"
+                className="btn-3d flex items-center justify-center gap-2 rounded-2xl bg-emerald-500 py-3.5 text-sm font-extrabold text-slate-950 shadow-game-sm hover:bg-emerald-400"
               >
                 <RotateCcw className="h-4 w-4" />
                 <span>Play Again — Beat Your Time</span>
@@ -518,23 +577,35 @@ export default function BrickVersePage() {
                     setVictoryInfo(null);
                     engineRef.current?.switchMode?.('hub');
                   }}
-                  className="btn-3d flex items-center justify-center gap-1.5 rounded-xl bg-white/10 py-2.5 text-xs font-extrabold text-white hover:bg-white/20"
+                  className="btn-3d flex items-center justify-center gap-1.5 rounded-xl bg-white/10 py-3 text-xs font-extrabold text-white hover:bg-white/20"
                 >
                   <Compass className="h-4 w-4 text-sky-400" />
                   <span>Return to Hub</span>
                 </button>
                 <button
                   type="button"
-                  onClick={() => setVictoryInfo(null)}
-                  className="btn-3d rounded-xl bg-white/10 py-2.5 text-xs font-extrabold text-yellow-200 hover:bg-white/20"
+                  onClick={() => {
+                    setVictoryInfo(null);
+                    setGamesOpen(true);
+                  }}
+                  className="btn-3d flex items-center justify-center gap-1.5 rounded-xl bg-sky-500/25 py-3 text-xs font-extrabold text-sky-200 hover:bg-sky-500/40"
                 >
-                  Explore Crown Deck
+                  <Gamepad2 className="h-4 w-4" />
+                  <span>All 14 Games</span>
                 </button>
               </div>
             </div>
           </div>
         </div>
       )}
+
+      {/* ALL MODALS */}
+      <GamesModal
+        open={gamesOpen}
+        currentMode={hudState.mode}
+        onSelectMode={(m) => handleLaunchGame(m)}
+        onClose={() => setGamesOpen(false)}
+      />
 
       <AvatarShopModal
         open={shopOpen}
