@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { SKY_THEMES, SANDBOX_BLOCKS, AVATAR_EMOTES } from '@/data/shopItems';
 import { OBBY_TOTAL_STAGES } from '@/data/levelsConfig';
+import { ALL_GAME_MODES } from '@/data/extraGamesConfig';
 import { ProceduralTextures } from './ProceduralTextures';
 import { AudioSynth } from './AudioSynth';
 import { ParticleSystem } from './ParticleSystem';
@@ -14,11 +15,34 @@ import { ObbyLevels } from '../worlds/ObbyLevels';
 import { SandboxBuilder } from '../worlds/SandboxBuilder';
 import { LavaSurvival } from '../worlds/LavaSurvival';
 import { CoinTycoon } from '../worlds/CoinTycoon';
+import { ColorBlockWorld } from '../worlds/ColorBlockWorld';
+import { GlassBridgeWorld } from '../worlds/GlassBridgeWorld';
+import { TowerClimbWorld } from '../worlds/TowerClimbWorld';
+import { CoinRushWorld } from '../worlds/CoinRushWorld';
+import { LaserArenaWorld } from '../worlds/LaserArenaWorld';
+import { MeteorDodgeWorld } from '../worlds/MeteorDodgeWorld';
+import { IceSlalomWorld } from '../worlds/IceSlalomWorld';
+import { MazeEscapeWorld } from '../worlds/MazeEscapeWorld';
+import { SkyDropperWorld } from '../worlds/SkyDropperWorld';
+import { BotRaceWorld } from '../worlds/BotRaceWorld';
+
+const EXTRA_WORLD_CONSTRUCTORS = {
+  colorblock: ColorBlockWorld,
+  glassbridge: GlassBridgeWorld,
+  towerclimb: TowerClimbWorld,
+  coinrush: CoinRushWorld,
+  laserarena: LaserArenaWorld,
+  meteordodge: MeteorDodgeWorld,
+  iceslalom: IceSlalomWorld,
+  mazeescape: MazeEscapeWorld,
+  skydropper: SkyDropperWorld,
+  botrace: BotRaceWorld,
+};
 
 /**
  * Central 3D Game Scene Manager
- * Connects Renderer, SkyDome, Lighting, Textures, Audio, Particles, Physics,
- * CharacterController, BlockyAvatar, AI Bots & all 5 Playable Worlds.
+ * Connects Renderer, Lighting, Textures, Audio, Particles, Physics,
+ * CharacterController, BlockyAvatar, AI Bots & all 15 Playable 3D Worlds.
  */
 export class ThreeSceneManager {
   constructor(container, initialSaveData, callbacks = {}) {
@@ -26,7 +50,7 @@ export class ThreeSceneManager {
     this.callbacks = callbacks;
     this.saveData = initialSaveData;
 
-    this.mode = 'hub'; // 'hub' | 'obby' | 'sandbox' | 'lava' | 'tycoon'
+    this.mode = 'hub';
     this.paused = false;
     this.started = false;
     this.disposed = false;
@@ -47,7 +71,7 @@ export class ThreeSceneManager {
     this.sandboxSelectedBlock = SANDBOX_BLOCKS[0].id;
     this.sandboxBlockCount = 0;
 
-    // StarCoins mirror (kept synced with React save state)
+    // Save mirrors
     this.starCoins = initialSaveData?.starCoins ?? 100;
     this.obbyStage = initialSaveData?.obbyStage ?? 1;
     this.lavaWins = initialSaveData?.lavaWins ?? 0;
@@ -58,17 +82,14 @@ export class ThreeSceneManager {
     this._initSubsystems();
     this._initResizeHandling();
 
-    // Apply saved graphics, sky & audio settings
     const s = initialSaveData?.settings || {};
     this.setGraphicsQuality(s.graphics || 'medium');
     this.setSkyTheme(s.skyTheme || 'day');
     this.audio.setSoundEnabled(s.soundEnabled !== false);
     this.audio.setMusicEnabled(Boolean(s.musicEnabled));
 
-    // Load Hub Plaza on launch
     this.switchMode('hub', true);
 
-    // Start render loop
     this.lastTime = performance.now();
     this._loop(this.lastTime);
   }
@@ -100,7 +121,6 @@ export class ThreeSceneManager {
   _initLightingAndSky() {
     this.textures = new ProceduralTextures();
 
-    // Sky Dome sphere that follows camera so horizon never clips
     this.skyGeo = new THREE.SphereGeometry(260, 20, 14);
     this.skyMat = new THREE.MeshBasicMaterial({
       side: THREE.BackSide,
@@ -110,14 +130,12 @@ export class ThreeSceneManager {
     this.skyDome = new THREE.Mesh(this.skyGeo, this.skyMat);
     this.scene.add(this.skyDome);
 
-    // Ambient + Hemisphere fill for bright readable blocky colors
     this.ambientLight = new THREE.AmbientLight('#ffffff', 0.7);
     this.scene.add(this.ambientLight);
 
     this.hemiLight = new THREE.HemisphereLight('#e0f2fe', '#334155', 0.45);
     this.scene.add(this.hemiLight);
 
-    // Primary Sun DirectionalLight with dynamic player-tracking shadow frustum
     this.sunLight = new THREE.DirectionalLight('#fffbeb', 1.15);
     this.sunLight.position.set(26, 46, 22);
     this.sunLight.castShadow = true;
@@ -161,14 +179,14 @@ export class ThreeSceneManager {
         this.particles.emitBlockPuff(pos, '#ef4444');
       },
       onTileStep: (collider) => {
-        if (this.mode === 'obby' && this.activeWorld?.handleTileStep) {
+        if (this.activeWorld?.handleTileStep) {
           this.activeWorld.handleTileStep(collider);
         }
       },
       onHazardHit: (pos, reason) => this._handleHazardHit(pos, reason),
       onCheckpoint: (trigger) => this._handleCheckpoint(trigger),
       onCoin: (trigger) => this._handleCoinPickup(trigger),
-      onTrophy: (trigger) => this._handleObbyVictory(trigger),
+      onTrophy: (trigger) => this._handleTrophyTrigger(trigger),
       onPortal: (trigger) => this._handlePortalWalkIn(trigger),
       onTycoonPad: (trigger) => this._handleTycoonPad(trigger),
     });
@@ -211,10 +229,8 @@ export class ThreeSceneManager {
       }
     );
 
-    // Disable input until player dismisses the title splash overlay
     this.controller.setEnabled(false);
 
-    // Build player 3D avatar
     this.playerAvatar = new BlockyAvatar(this.textures, {
       outfitId: this.saveData?.equippedOutfit || 'classic-sky',
       hatId: this.saveData?.equippedHat || 'none',
@@ -223,7 +239,6 @@ export class ThreeSceneManager {
     });
     this.scene.add(this.playerAvatar.root);
 
-    // AI Bot population manager
     this.bots = new AIBotPlayers(this.scene, this.textures);
   }
 
@@ -244,9 +259,6 @@ export class ThreeSceneManager {
     }
   }
 
-  /**
-   * Called when user clicks "Play Now" on the Title Overlay.
-   */
   startGame() {
     this.started = true;
     this.paused = false;
@@ -296,7 +308,6 @@ export class ThreeSceneManager {
       this.scene.fog.near = 68;
       this.scene.fog.far = 235;
     } else {
-      // medium (balanced default)
       this.renderer.setPixelRatio(Math.min(rawDpr, isMobile ? 1.35 : 1.6));
       this.renderer.shadowMap.enabled = true;
       this.sunLight.castShadow = true;
@@ -336,13 +347,12 @@ export class ThreeSceneManager {
   }
 
   /**
-   * Transitions cleanly between any of the 5 worlds with zero memory leaks.
+   * Transitions cleanly between any of the 15 worlds (Hub + 4 Core + 10 New Arcade Games).
    */
   switchMode(newMode, silent = false) {
-    const validModes = ['hub', 'obby', 'sandbox', 'lava', 'tycoon'];
-    const targetMode = validModes.includes(newMode) ? newMode : 'hub';
+    const validIds = ALL_GAME_MODES.map((m) => m.id);
+    const targetMode = validIds.includes(newMode) ? newMode : 'hub';
 
-    // Dispose previous world completely
     if (this.activeWorld && this.activeWorld.dispose) {
       this.activeWorld.dispose();
       this.activeWorld = null;
@@ -353,7 +363,7 @@ export class ThreeSceneManager {
 
     this.mode = targetMode;
     this.portalCooldown = 1.6;
-    this.controller.cameraPitch = 0.34;
+    this.controller.cameraPitch = targetMode === 'skydropper' ? 0.85 : 0.34;
     this.controller.cameraYaw = 0;
 
     if (targetMode === 'hub') {
@@ -414,6 +424,14 @@ export class ThreeSceneManager {
       this.activeWorld = tycoon;
       this.physics.setVoidLimit(-20);
       this.controller.spawn(tycoon.spawnPoint.x, tycoon.spawnPoint.y, tycoon.spawnPoint.z, tycoon.spawnPoint.yaw);
+    } else if (EXTRA_WORLD_CONSTRUCTORS[targetMode]) {
+      const WorldClass = EXTRA_WORLD_CONSTRUCTORS[targetMode];
+      const world = new WorldClass(this.scene, this.textures, this.collision, this.particles, this.audio);
+      this.activeWorld = world;
+      const voidY = typeof world.getVoidY === 'function' ? world.getVoidY() : -16;
+      this.physics.setVoidLimit(voidY);
+      const sp = typeof world.getSpawnPoint === 'function' ? world.getSpawnPoint() : world.spawnPoint;
+      this.controller.spawn(sp.x, sp.y, sp.z, sp.yaw);
     }
 
     if (!silent) {
@@ -428,27 +446,18 @@ export class ThreeSceneManager {
     this._emitLeaderboard();
   }
 
-  _getModeLabel(mode) {
-    const names = {
-      hub: 'Central Spawn Hub',
-      obby: 'Mega Obby Tower',
-      sandbox: 'Sandbox Builder Studio',
-      lava: 'Floor Is Lava Arena',
-      tycoon: 'Coin Tycoon Island',
-    };
-    return names[mode] || 'BrickVerse World';
+  _getModeLabel(modeId) {
+    const found = ALL_GAME_MODES.find((m) => m.id === modeId);
+    return found ? found.label : 'BrickVerse World';
   }
 
-  /**
-   * Respawns player cleanly at current mode's checkpoint or spawn point.
-   */
   respawnPlayer() {
     if (!this.activeWorld) return;
     if (this.mode === 'obby') {
       const sp = this.activeWorld.getCheckpointSpawn(this.obbyStage);
       this.physics.setVoidLimit(this.activeWorld.getVoidYForStage(this.obbyStage));
       this.controller.spawn(sp.x, sp.y, sp.z, sp.yaw);
-    } else if (this.mode === 'sandbox') {
+    } else if (typeof this.activeWorld.getSpawnPoint === 'function') {
       const sp = this.activeWorld.getSpawnPoint();
       this.controller.spawn(sp.x, sp.y, sp.z, sp.yaw);
     } else if (this.activeWorld.spawnPoint) {
@@ -458,9 +467,6 @@ export class ThreeSceneManager {
     this.particles.emitJumpDust(this.controller.position);
   }
 
-  /**
-   * Resets Obby run back to Stage 1 for fresh speedruns.
-   */
   resetObbyRun() {
     this.obbyStage = 1;
     this.obbyElapsed = 0;
@@ -488,9 +494,12 @@ export class ThreeSceneManager {
     if (this.mode === 'lava' && this.activeWorld) {
       this.activeWorld.markPlayerEliminated();
       this._emitToast('Eliminated by Lava! Climb higher next round!', 'coral');
-      // Respawn safely onto the upper lookout deck so player can watch the rest of the round
       this.controller.spawn(0, 20.1, 0, Math.PI);
       return;
+    }
+
+    if (this.activeWorld?.onPlayerHazard) {
+      this.activeWorld.onPlayerHazard();
     }
 
     this.respawnPlayer();
@@ -538,8 +547,22 @@ export class ThreeSceneManager {
     this._emitToast(`+${val} StarCoins`, 'gold');
   }
 
-  _handleObbyVictory(trigger) {
-    if (this.obbyVictoryClaimed) return;
+  _handleTrophyTrigger(trigger) {
+    // Handle goal completion for all 10 Expansion Arcade Games
+    if (trigger.userData?.modeFinish && this.activeWorld?.handleGoalReached) {
+      const res = this.activeWorld.handleGoalReached();
+      if (!res) return;
+      this.audio.playVictory();
+      this.particles.emitConfetti(this.controller.position, 42);
+      if (res.reward) this._awardCoins(res.reward);
+      if (res.message) this._emitToast(res.message, 'gold');
+      if (res.respawn) this.respawnPlayer();
+      this._emitHudUpdate();
+      return;
+    }
+
+    // Handle Mega Obby Stage 25 Grand Victory
+    if (this.mode !== 'obby' || this.obbyVictoryClaimed) return;
     this.obbyVictoryClaimed = true;
     const reward = trigger.userData?.reward || 250;
 
@@ -555,6 +578,18 @@ export class ThreeSceneManager {
       this.callbacks.onObbyVictory({ timeSeconds: finalTime, reward });
     }
     this._emitToast(`CROWN VICTORY! +${reward} StarCoins!`, 'gold');
+  }
+
+  _handleMiniGameEvent(evt) {
+    if (!evt) return;
+    if (evt.type === 'reward') {
+      if (evt.coins) this._awardCoins(evt.coins);
+      if (evt.message) this._emitToast(evt.message, evt.tone || 'gold');
+    } else if (evt.type === 'toast') {
+      this._emitToast(evt.message, evt.tone || 'sky');
+    } else if (evt.type === 'hazard') {
+      this._handleHazardHit(evt.pos || this.controller.position, evt.reason || 'lava');
+    }
   }
 
   _handlePortalWalkIn(trigger) {
@@ -615,7 +650,7 @@ export class ThreeSceneManager {
     }
   }
 
-  // --- Public UI Controls API (Called from HUD & MobileControls) ---
+  // --- Public UI Controls API ---
 
   triggerEmote(emoteId) {
     const spec = AVATAR_EMOTES.find((e) => e.id === emoteId) || AVATAR_EMOTES[0];
@@ -646,7 +681,6 @@ export class ThreeSceneManager {
     this.controller.rotateCamera(dx, dy);
   }
 
-  // Sandbox Studio UI Actions
   selectSandboxBlock(blockId) {
     this.sandboxSelectedBlock = blockId;
     if (this.mode === 'sandbox' && this.activeWorld?.setSelectedBlock) {
@@ -694,8 +728,10 @@ export class ThreeSceneManager {
 
   _emitHudUpdate() {
     if (!this.callbacks.onHudUpdate) return;
+    const isExtraGame = Boolean(EXTRA_WORLD_CONSTRUCTORS[this.mode]);
     const payload = {
       mode: this.mode,
+      modeLabel: this._getModeLabel(this.mode),
       firstPerson: this.controller.firstPerson,
       obbyStage: this.obbyStage,
       obbyTotalStages: OBBY_TOTAL_STAGES,
@@ -718,6 +754,10 @@ export class ThreeSceneManager {
           : null,
       tycoon:
         this.mode === 'tycoon' && this.activeWorld?.getHudState
+          ? this.activeWorld.getHudState()
+          : null,
+      miniGame:
+        isExtraGame && this.activeWorld?.getHudState
           ? this.activeWorld.getHudState()
           : null,
     };
@@ -749,13 +789,11 @@ export class ThreeSceneManager {
     }
 
     if (!this.paused) {
-      // Animate scrolling lava & conveyor UVs
       this.textures.update(dt);
 
-      // Fixed-timestep physics update (only when game is actively started)
       if (this.started) {
         this.physics.update(dt, this.controller, (fixedDt) => {
-          if (this.mode === 'obby' && this.activeWorld?.stepPhysics) {
+          if (this.activeWorld?.stepPhysics) {
             this.activeWorld.stepPhysics(fixedDt);
           }
         });
@@ -765,7 +803,6 @@ export class ThreeSceneManager {
         }
       }
 
-      // Per-mode visual & game logic updates
       if (this.mode === 'hub' && this.activeWorld) {
         this.activeWorld.update(dt);
         this.bots.update(dt);
@@ -795,9 +832,10 @@ export class ThreeSceneManager {
         this.bots.update(dt, { lavaY: this.activeWorld.getLavaY(), particles: this.particles });
       } else if (this.mode === 'tycoon' && this.activeWorld) {
         this.activeWorld.update(dt);
+      } else if (EXTRA_WORLD_CONSTRUCTORS[this.mode] && this.activeWorld) {
+        this.activeWorld.update(dt, this.controller.position, (evt) => this._handleMiniGameEvent(evt));
       }
 
-      // Update player avatar animations & particle trail
       const animInfo = this.controller.getAnimationState();
       this.playerAvatar.update(
         dt,
@@ -807,11 +845,9 @@ export class ThreeSceneManager {
         this.particles
       );
 
-      // Update particle pool & smart camera
       this.particles.update(dt);
       this.controller.updateCamera(dt);
 
-      // Keep sky dome & sun shadow centered around player
       this.skyDome.position.copy(this.camera.position);
       if (this.sunLight.castShadow) {
         const px = this.controller.position.x;
@@ -821,7 +857,6 @@ export class ThreeSceneManager {
         this.sunLight.target.position.set(px, py, pz);
       }
 
-      // Throttled HUD & Leaderboard React updates
       this.hudSyncTimer += dt;
       if (this.hudSyncTimer >= 0.2) {
         this.hudSyncTimer = 0;
