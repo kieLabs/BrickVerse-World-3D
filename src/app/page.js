@@ -2,14 +2,9 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
-  Blocks,
   BookOpen,
-  Coins,
   Compass,
-  Flag,
-  Flame,
   Gamepad2,
-  Palette,
   Play,
   RotateCcw,
   ShieldCheck,
@@ -26,8 +21,18 @@ import AvatarShopModal from '@/components/AvatarShopModal';
 import PauseMenu from '@/components/PauseMenu';
 import InfoPagesModal from '@/components/InfoPagesModal';
 import GamesModal from '@/components/GamesModal';
+import GameLogo from '@/components/GameLogos';
 
 const STORAGE_KEY = 'brickverse_world_3d_save_v1';
+
+const FEATURED_TITLE_GAMES = [
+  { id: 'obby', title: 'Mega Obby', subtitle: '25 Stages', border: 'border-sky-400/35', text: 'text-sky-300' },
+  { id: 'colorblock', title: 'Color Drop', subtitle: 'New • Reflex', border: 'border-pink-400/35', text: 'text-pink-300' },
+  { id: 'botrace', title: 'Bot Race', subtitle: 'New • VS 6 AI', border: 'border-rose-400/35', text: 'text-rose-300' },
+  { id: 'sandbox', title: 'Sandbox', subtitle: '3D Builder', border: 'border-purple-400/35', text: 'text-purple-300' },
+  { id: 'lava', title: 'Lava Arena', subtitle: 'Survival', border: 'border-orange-400/35', text: 'text-orange-300' },
+  { id: 'tycoon', title: 'Coin Tycoon', subtitle: 'Upgrade Base', border: 'border-emerald-400/35', text: 'text-emerald-300' },
+];
 
 function getTodayKey() {
   const d = new Date();
@@ -340,7 +345,7 @@ export default function BrickVersePage() {
         </div>
       )}
 
-      {/* TITLE SPLASH OVERLAY */}
+      {/* TITLE SPLASH OVERLAY WITH 3D LOGOS */}
       {hydrated && !started && (
         <div className="fixed inset-0 z-40 flex items-center justify-center bg-slate-950/60 p-3 backdrop-blur-[3px]">
           <div className="hud-glass animate-pop-in flex max-h-[94vh] w-full max-w-2xl flex-col items-center overflow-y-auto modal-scroll rounded-3xl p-5 sm:p-7 text-center shadow-2xl">
@@ -379,79 +384,24 @@ export default function BrickVersePage() {
               </button>
             </div>
 
-            {/* Featured Quick-Launch Cards */}
+            {/* Featured Quick-Launch Cards with 3D Game Logos */}
             <div className="mt-4 grid w-full grid-cols-2 sm:grid-cols-3 gap-2.5">
-              <button
-                type="button"
-                onClick={() => handleLaunchGame('obby')}
-                className="btn-3d flex items-center gap-2.5 rounded-2xl border border-sky-400/30 bg-slate-900/75 p-3 text-left hover:bg-slate-800/90"
-              >
-                <Trophy className="h-6 w-6 shrink-0 text-yellow-400" />
-                <div>
-                  <div className="text-xs font-extrabold text-white">Mega Obby</div>
-                  <div className="text-[10px] font-bold text-sky-300">25 Stages</div>
-                </div>
-              </button>
-
-              <button
-                type="button"
-                onClick={() => handleLaunchGame('colorblock')}
-                className="btn-3d flex items-center gap-2.5 rounded-2xl border border-pink-400/35 bg-slate-900/75 p-3 text-left hover:bg-slate-800/90"
-              >
-                <Palette className="h-6 w-6 shrink-0 text-pink-400" />
-                <div>
-                  <div className="text-xs font-extrabold text-white">Color Drop</div>
-                  <div className="text-[10px] font-bold text-pink-300">New • Reflex</div>
-                </div>
-              </button>
-
-              <button
-                type="button"
-                onClick={() => handleLaunchGame('botrace')}
-                className="btn-3d flex items-center gap-2.5 rounded-2xl border border-rose-400/35 bg-slate-900/75 p-3 text-left hover:bg-slate-800/90"
-              >
-                <Flag className="h-6 w-6 shrink-0 text-rose-400" />
-                <div>
-                  <div className="text-xs font-extrabold text-white">Bot Race</div>
-                  <div className="text-[10px] font-bold text-rose-300">New • VS 6 AI</div>
-                </div>
-              </button>
-
-              <button
-                type="button"
-                onClick={() => handleLaunchGame('sandbox')}
-                className="btn-3d flex items-center gap-2.5 rounded-2xl border border-purple-400/30 bg-slate-900/75 p-3 text-left hover:bg-slate-800/90"
-              >
-                <Blocks className="h-6 w-6 shrink-0 text-purple-400" />
-                <div>
-                  <div className="text-xs font-extrabold text-white">Sandbox</div>
-                  <div className="text-[10px] font-bold text-purple-300">3D Builder</div>
-                </div>
-              </button>
-
-              <button
-                type="button"
-                onClick={() => handleLaunchGame('lava')}
-                className="btn-3d flex items-center gap-2.5 rounded-2xl border border-orange-400/30 bg-slate-900/75 p-3 text-left hover:bg-slate-800/90"
-              >
-                <Flame className="h-6 w-6 shrink-0 text-orange-400" />
-                <div>
-                  <div className="text-xs font-extrabold text-white">Lava Arena</div>
-                  <div className="text-[10px] font-bold text-orange-300">Survival</div>
-                </div>
-              </button>
-
-              <button
-                type="button"
-                onClick={() => handleLaunchGame('tycoon')}
-                className="btn-3d flex items-center gap-2.5 rounded-2xl border border-emerald-400/30 bg-slate-900/75 p-3 text-left hover:bg-slate-800/90"
-              >
-                <Coins className="h-6 w-6 shrink-0 text-emerald-400" />
-                <div>
-                  <div className="text-xs font-extrabold text-white">Coin Tycoon</div>
-                  <div className="text-[10px] font-bold text-emerald-300">Upgrade Base</div>
-                </div>
-              </button>
+              {FEATURED_TITLE_GAMES.map((item) => (
+                <button
+                  key={item.id}
+                  type="button"
+                  onClick={() => handleLaunchGame(item.id)}
+                  className={`btn-3d flex items-center gap-2.5 rounded-2xl border ${item.border} bg-slate-900/75 p-2.5 text-left hover:bg-slate-800/90`}
+                >
+                  <GameLogo modeId={item.id} className="h-12 w-12" />
+                  <div className="min-w-0">
+                    <div className="truncate text-xs sm:text-sm font-extrabold text-white">
+                      {item.title}
+                    </div>
+                    <div className={`text-[10px] font-bold ${item.text}`}>{item.subtitle}</div>
+                  </div>
+                </button>
+              ))}
             </div>
 
             <div className="mt-4 flex flex-wrap items-center justify-center gap-4 text-xs font-bold text-slate-300">
